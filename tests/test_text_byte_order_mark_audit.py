@@ -1,5 +1,7 @@
 import unittest
-from text_byte_order_mark_audit import inspect_bytes
+import tempfile
+from pathlib import Path
+from text_byte_order_mark_audit import inspect_bytes, inspect_file
 
 class BomTests(unittest.TestCase):
     def test_utf8_bom(self):
@@ -15,5 +17,14 @@ class BomTests(unittest.TestCase):
         self.assertFalse(inspect_bytes(b"")["hasBom"])
     def test_payload_bytes(self):
         self.assertEqual(inspect_bytes(b"\xef\xbb\xbfabc")["payloadBytes"], 3)
+
+    def test_file_payload_bytes_use_full_file_length(self):
+        with tempfile.TemporaryDirectory() as td:
+            plain = Path(td) / "plain.txt"
+            with_bom = Path(td) / "with-bom.txt"
+            plain.write_bytes(b"abcdefghij")
+            with_bom.write_bytes(b"\xef\xbb\xbfabcdefghij")
+            self.assertEqual(inspect_file(plain)["payloadBytes"], 10)
+            self.assertEqual(inspect_file(with_bom)["payloadBytes"], 10)
 
 if __name__ == "__main__": unittest.main()
